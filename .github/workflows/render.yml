@@ -4,7 +4,7 @@ on:
     inputs:
       res: {description: "Resolusi", default: "1080"}
       samples: {description: "Sampel", default: "16"}
-      step: {description: "1 = 120fps penuh, 4 = preview 30fps", default: "4"}
+      step: {description: "1 = 90fps penuh, 3 = preview 30fps", default: "4"}
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -35,7 +35,7 @@ jobs:
         with: {pattern: "frames-*", path: out, merge-multiple: true}
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          FPS=$((120 / ${{ inputs.step }}))
+          FPS=$((90 / ${{ inputs.step }}))
           A=""; if [ -f audio.m4a ]; then A="-i audio.m4a -c:a copy"; fi
           ffmpeg -framerate $FPS -pattern_type glob -i 'out/f*.jpg' $A -c:v libx264 -crf 17 -pix_fmt yuv420p -shortest video.mp4
       - uses: actions/upload-artifact@v4

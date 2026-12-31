@@ -1,4 +1,4 @@
-"""Bagian 1 (0-8 dtk), 120 fps. Teks dibaca dari lirik.lrc (format <kata:mulai:selesai>).
+"""Bagian 1 (0-8 dtk), 90 fps. Teks dibaca dari lirik.lrc (format <kata:mulai:selesai>).
 python scene.py --stills 1.2,3.0 --res 720 --samples 24   |   python scene.py --frames 0-959"""
 import bpy,math,os,re,random,argparse
 from mathutils import Vector
@@ -6,7 +6,7 @@ from PIL import Image
 H=os.path.dirname(os.path.abspath(__file__))
 ap=argparse.ArgumentParser();ap.add_argument('--res',type=int,default=1080);ap.add_argument('--samples',type=int,default=48)
 ap.add_argument('--part',type=int,default=0);ap.add_argument('--parts',type=int,default=1);ap.add_argument('--step',type=int,default=1);ap.add_argument('--stills',default='');ap.add_argument('--frames',default='');ap.add_argument('--out',default=H+'/out');A=ap.parse_args()
-FPS=120;NF=5908;OFF=49.5;random.seed(7);os.makedirs(A.out,exist_ok=True)
+FPS=90;NF=4431;OFF=49.5;random.seed(7);os.makedirs(A.out,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene
 
 # ---- teks dari file
