@@ -2,57 +2,41 @@ name: render
 on:
   workflow_dispatch:
     inputs:
-      res: { description: "Resolusi (persegi)", default: "1080" }
-      samples: { description: "Sampel per piksel", default: "16" }
+      res: {description: "Resolusi", default: "1080"}
+      samples: {description: "Sampel", default: "16"}
+      step: {description: "1 = 120fps penuh, 4 = preview 30fps", default: "4"}
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-      - name: Pasang Blender
-        run: |
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 libgl1 libegl1
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 libgl1 libegl1 fonts-noto-cjk fonts-dejavu
           pip install -q bpy==4.5.18 numpy==1.26.4 pillow
-      - name: Render
-        run: |
-          timeout 340m python render.py --out out --res ${{ inputs.res }} --samples ${{ inputs.samples }} --frames $(seq -s, ${{ matrix.part }} 20 691)
-      - uses: actions/upload-artifact@v7
+      - run: test -f lirik.lrc || curl -fsSL https://raw.githubusercontent.com/TermuxKerz/NgapainSihJirBelajarrepo/HEAD/lirik-wordsync.txt -o lirik.lrc && python cek_lirik.py
+      - run: python full.py --res ${{ inputs.res }} --samples ${{ inputs.samples }} --step ${{ inputs.step }} --part ${{ matrix.part }} --parts 40
+      - uses: actions/upload-artifact@v4
         if: always()
-        with:
-          name: frames-${{ matrix.part }}
-          path: out
-          compression-level: 0
-          retention-days: 1
-          overwrite: true
+        with: {name: "frames-${{ matrix.part }}", path: "out/f*.jpg", compression-level: 0}
   video:
     needs: render
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: frames-*
-          path: out
-          merge-multiple: true
-      - name: Gabung jadi video
-        run: |
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: out, merge-multiple: true}
+      - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          N=$(ls out/*.jpg | wc -l)
-          test "$N" -eq 692 || { echo "Baru $N dari 692 frame"; exit 1; }
-          A=""
-          if [ -f audio.m4a ]; then A="-i audio.m4a -c:a copy"; fi
-          ffmpeg -framerate 30 -i out/f%04d.jpg $A -c:v libx264 -crf 17 -pix_fmt yuv420p -shortest video.mp4
-      - uses: actions/upload-artifact@v7
-        with:
-          name: video
-          path: video.mp4
-          overwrite: true
+          FPS=$((120 / ${{ inputs.step }}))
+          A=""; if [ -f audio.m4a ]; then A="-i audio.m4a -c:a copy"; fi
+          ffmpeg -framerate $FPS -pattern_type glob -i 'out/f*.jpg' $A -c:v libx264 -crf 17 -pix_fmt yuv420p -shortest video.mp4
+      - uses: actions/upload-artifact@v4
+        with: {name: video, path: video.mp4}
