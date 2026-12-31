@@ -37,7 +37,24 @@ def sit(J):
     for n,s in (('R',-1),('L',1)):J['l'+n].rotation_euler=(-1.5,0,s*.12);J['a'+n].rotation_euler=(-.8,0,-s*.15)
     J['head'].rotation_euler=(.4,0,0);J['torso'].rotation_euler.x=.12
 def sky(o,y,cols,w=90,h=4.5,z0=-3):
-    for k,c in enumerate(cols):cube(o+V(0,y,z0+k*h),(w,.2,h+.05),E_('sk%.2f%.2f%.2f'%c,c,.9))
+    m=mat('skyg%d'%int(o.x),(0,0,0));N=m.node_tree.nodes;Lk=m.node_tree.links;bs=N['Principled BSDF']
+    g=N.new('ShaderNodeNewGeometry');sp=N.new('ShaderNodeSeparateXYZ');Lk.new(g.outputs['Position'],sp.inputs[0])
+    mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=o.z+z0;mr.inputs['From Max'].default_value=o.z+z0+h*len(cols)
+    Lk.new(sp.outputs['Z'],mr.inputs['Value']);rp=N.new('ShaderNodeValToRGB');Lk.new(mr.outputs[0],rp.inputs[0]);E2=rp.color_ramp.elements
+    for k,c in enumerate(cols):
+        t_=k/(len(cols)-1)
+        e=E2[0] if k==0 else (E2[-1] if k==len(cols)-1 else E2.new(t_))
+        e.position=t_;e.color=(*c,1)
+    Lk.new(rp.outputs[0],bs.inputs['Emission Color']);bs.inputs['Emission Strength'].default_value=.9
+    cube(o+V(0,y,z0+h*len(cols)/2),(w,.2,h*len(cols)),m)
+def cloud(c,s,top=(1,.97,.95),low=(.62,.7,.9)):
+    mt=E_('cltop%.2f%.2f'%(top[1],top[2]),top,.85);mm=E_('clmid%.2f%.2f'%(top[1],top[2]),tuple((a_+b_)/2 for a_,b_ in zip(top,low)),.8);ml=E_('cllow%.2f%.2f'%(low[0],low[2]),low,.75)
+    for dx,rx,rz in ((-2.2,1.6,.9),(0,2.3,1.7),(2.1,1.7,1.1),(3.6,1.0,.6)):
+        for i in range(-6,7):
+            for k in range(0,7):
+                x,z=i*.42,k*.42
+                if (x/rx)**2+(z/rz)**2<=1:
+                    cube(c+V((dx+x)*s,random.uniform(-.12,.12)*s,z*s),(.44*s,.5*s,.44*s),ml if k==0 else (mm if k==1 else mt),bev=.07*s)
 def tower2(o,x,y,z0,w,h,m,cell=.5):
     for i in range(w):
         for k in range(h):
@@ -82,14 +99,12 @@ day=[(.62,.74,.9),(.52,.7,.95),(.36,.58,.92),(.25,.46,.85),(.18,.36,.75),(.14,.2
 sky(B_,55,day,z0=-1,h=3.6)
 for i in range(70):
     x=-34+i;tower2(B_,x+random.random(),random.uniform(34,46),-1.4,random.randint(2,3),random.randint(4,14 if i%9 else 24),random.choice([steel,snow,cob]),.55)
-for _ in range(50):
-    x,z=random.uniform(-25,25),random.uniform(9,20)
-    for k in range(5):cube(B_+V(x+k*.7,53,z+random.gauss(0,.15)),(.9,.1,.35),E_('cloud',(1,.97,.97),1.0))
+for x,z,s_ in ((-22,13,1.5),(-9,18,1.0),(3,12.5,1.3),(15,17,1.6),(27,11,1.0),(-30,21,1.2),(8,23,.8)):cloud(B_+V(x,50+random.random()*3,z),s_)
 cube(B_+V(-14,52,14),(1.4,.1,1.4),E_('sunB',(1,.95,.75),5))
 for x,y in ((7,17),(-10,22)):
     cube(B_+V(x,y,-1.0),(3.4,1,.7),dwood,bev=.05);cube(B_+V(x,y,.9),(.12,.12,3.6),wood)
     for k in range(9):cube(B_+V(x+.95-k*.06,y,-.3+k*.32),(1.9-k*.18,.08,.3),red)
-for k,(x,y) in enumerate(((-5,2),(5.5,3),(-6,5),(3.5,5.5))):
+for k,(x,y) in enumerate(((-5,2),(5.5,3),(-6,6.2),(3.5,6.2))):
     cube(B_+V(x,y,.45),(.9,.8,.9),silver,bev=.05);cube(B_+V(x,y-.42,.45),(.6,.05,.6),tyre)
 for z_,y_ in ((1.9,.2),(1.7,4.4)):
     for x in (-4.6,4.6):cube(B_+V(x,y_,z_/2),(.07,.07,z_),hay)
@@ -121,9 +136,9 @@ light(B_+V(-8,-6,11),B_,(1,.93,.82),2600,5);light(B_+V(7,1,4),B_,(.6,.72,1),500,
 # ===== D/E: kota + jalan + taksi, 20.6-29 =====
 D_=V(600)
 cube(D_+V(0,10,-.15),(60,44,.3),asphalt)
-for y in (-3.2,6.2):
-    cube(D_+V(0,y,.05),(60,1.6,.1),paving)
-    cube(D_+V(0,y+(.9 if y<0 else -.9),.01),(60,.08,.02),hay)
+for y,wd_ in ((-3.8,2.8),(6.35,1.9)):
+    cube(D_+V(0,y,.05),(60,wd_,.1),paving)
+    cube(D_+V(0,-2.3 if y<0 else 5.3,.01),(60,.08,.02),hay)
 for i in range(-20,21):
     for y in (0,3):cube(D_+V(i*1.5,y,.01),(.8,.09,.02),white)
 for x in range(-16,17,3):
@@ -142,6 +157,12 @@ cube(D_+V(0,7.75,3.3),(6.4,.1,.9),E_('sil',(.035,.025,.05),.4))
 for x,z,w,h in ((0,6.15,6.8,.25),(0,2.5,6.8,.25),(-3.3,4.3,.25,3.9),(3.3,4.3,.25,3.9)):cube(D_+V(x,7.6,z),(w,.3,h),dwood)
 label(L(68.4,70.1,'TEKS-M TEKS-N').upper(),D_+V(0,7.6,4.2),1.3,txr,w=5.6,t0=20.0,t1=21.0)
 label(L(70.1,73.3,'TEKS-O',sep=''),D_+V(0,7.6,4.2),1.5,txw,w=5.8,t0=21.0)
+def rider(skin,x,y,parent):
+    J=person(skin,(x,y,.125),math.pi/2,sc=.5,parent=parent)
+    for n in 'RL':
+        for q in [J['l'+n],*J['l'+n].children_recursive]:q.hide_render=True;q.hide_viewport=True
+        J['a'+n].rotation_euler.x=-.5
+    return J
 def car(o,body,roofm,length=2.3,parent=None):
     r_=empty(parent,o)
     cube((0,0,.45),(length,1.15,.42),body,r_,bev=.08)
@@ -158,7 +179,7 @@ def cab(o,parent=None):
     for x in (-.28,.5):label('的士\nTAXI',(x,-.6,.48),.15,txw,parent=r_)
     return r_
 taxiD=cab(D_+V(-9,0,0))
-person('cowo',(.3,-.12,.12),math.pi/2,sc=.62,parent=taxiD);person('elaina',(-.4,.1,.12),math.pi/2,sc=.58,parent=taxiD)
+rider('cowo',.3,-.1,taxiD);rider('elaina',-.33,.1,taxiD)
 label(L(73.3,74.1,'TEKS',sep=''),(-.2,-.64,1.0),.34,txw,parent=taxiD,font=mc,t0=26.0,t1=27.0)
 label(L(73.3,75.9,'TEKS',sep=''),(-.2,-.64,.98),.28,txw,parent=taxiD,font=mc,t0=27.0,t1=29.0)
 traffic=[]
@@ -172,14 +193,21 @@ light(D_+V(-8,-9,12),D_,(1,.6,.36),2600,6);light(D_+V(8,2,7),D_+V(0,3,0),(.55,.3
 
 # ===== F: dalam taksi, 29-37 =====
 F_=V(800)
-cube(F_+V(0,0,-.1),(5,4,.2),tyre);cube(F_+V(0,0,2.5),(5,4,.2),cream)
+cube(F_+V(0,0,.2),(5,4,.2),tyre);cube(F_+V(0,0,2.5),(5,4,.2),cream)
 for x in (-2.2,-.1,2.2):cube(F_+V(x,1.55,1.25),(.3,.2,2.5),cream,bev=.04)
 for x,w in ((-1.15,1.8),(1.05,2.0)):cube(F_+V(x,1.55,.35),(w,.16,.9),silver);cube(F_+V(x,1.55,2.3),(w,.16,.3),silver)
 cube(F_+V(-1.15,1.6,1.45),(1.8,.02,1.4),glass)
 cube(F_+V(1.05,.75,.6),(1.5,.45,1.2),silver,bev=.06);cube(F_+V(1.05,.6,1.55),(.95,.14,.62),tyre,bev=.03);cube(F_+V(1.05,.52,1.55),(.84,.03,.5),E_('scr',(.02,.07,.16),.8))
 label(L(76.9,79.0,'TEKS-P',sep=''),F_+V(1.05,.49,1.55),.12,txw,w=.78,t0=28.9)
 cube(F_+V(1.05,.5,.85),(.6,.03,.28),hay);label('請扣安全帶\nBUCKLE UP',F_+V(1.05,.47,.85),.09,ink)
-person('cowo',F_+V(-.9,.25,-.3),0.35,sc=.98);sit(person('elaina',F_+V(.15,.55,-.35),-.3,sc=.92))
+leather=tex('leather',lambda x,y:(92,30,34) if x%8==0 else (128,42,46),6)
+for x in (-1.1,-.12):
+    cube(F_+V(x,.98,.46),(.94,.66,.32),leather,bev=.08);cube(F_+V(x,1.33,1.0),(.94,.18,.95),leather,bev=.08)
+    cube(F_+V(x,.66,.5),(.9,.04,.05),silver,bev=.01)
+for x,skin,face,k_ in ((-1.1,'cowo',.22,.9),(-.12,'elaina',-.22,.87)):
+    J=person(skin,F_+V(x,.86,.05),face,sc=k_);sit(J)
+    for n in 'RL':J['k'+n].rotation_euler.x=1.45
+    J['torso'].rotation_euler.x=0;J['head'].rotation_euler=(.1,0,-face*1.2);IDLE.append(J)
 crowd=empty(loc=F_)
 for i in range(24):
     p=V(-12+i*1.1,4.8,1.2);cube(p,(1.05,.2,2.6),random.choice([brick,cob,dwood]),crowd);cube(p+V(0,-.14,.95),(.9,.1,.34),neon[i%5],crowd)
@@ -200,7 +228,7 @@ for i in range(-4,40):
         for y in (-2.4,2.4):tun.append(cube(G_+V(x,y,3.9),(.9,.25,.08),E_('tl',(1,.85,.6),5)))
         light(G_+V(x,0,3.7),G_+V(x,0,0),(1,.82,.62),55,1.2)
 taxiG=cab(G_+V(0,-1.3,0))
-person('cowo',(.3,-.12,.12),math.pi/2,sc=.62,parent=taxiG);person('elaina',(-.4,.1,.12),math.pi/2,sc=.58,parent=taxiG)
+rider('cowo',.3,-.1,taxiG);rider('elaina',-.33,.1,taxiG)
 for a,z,tx,t0,t1 in ((87.4,88.5,'TEKS-T',38,39),(88.5,89.1,'TEKS-U',39,40),(89.1,90.6,'TEKS-V',40,41)):
     label(L(a,z,tx,sep=''),(-.5,0,1.75),.48,txw,w=2.2,parent=taxiG,rot=(math.pi/2,0,-math.pi/2),t0=t0,t1=t1)
 green=mat('road_sign',(.01,.22,.08),emit=.8);signs=[]
@@ -223,7 +251,8 @@ for k,ch in enumerate(L(93.2,94.4,'TEKS',sep='')[:4]):
     label(ch,I_+V(1.05+k*.34,-.2+k*.1,.32),.52,txr,rot=(math.pi/2,0,.25),t0=43.8+k*.2)
 J_=V(1600);cube(J_+V(0,0,-.95),(60,60,.2),floor)
 cube(J_+V(0,0,1.0),(1.0,.5,3.0),hand,bev=.04);cube(J_+V(0,0,2.85),(1.06,.56,.7),cloth,bev=.04)
-for i in range(30):cube(J_+V(random.uniform(.55,1.9),random.uniform(.2,.8),random.uniform(-.7,.3)),(.35,.35,.35),cloth,bev=.02)
+for x,y in ((.75,.35),(1.3,.55)):
+    cube(J_+V(x,y,-.55),(.46,1.3,.46),cloth,bev=.04);cube(J_+V(x,y-.7,-.55),(.5,.22,.5),tyre,bev=.04)
 for k,ch in enumerate(L(94.4,98,'TEKST',sep='')[:5]):label(ch,J_+V(0,-.29,1.95-k*.44),.36,txr,w=.7,t0=45.2+k*.35)
 for o_,e_ in ((H_,500),(I_,220),(J_,90)):
     light(o_+V(-4,-6,8),o_,(1,.95,.9),e_,5);light(o_+V(5,-2,4),o_,(.85,.88,1),e_*.35,4)

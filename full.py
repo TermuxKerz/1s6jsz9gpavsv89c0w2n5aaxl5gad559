@@ -166,20 +166,26 @@ bpy.context.view_layer.update();o.scale.x=min(1,2.75/max(o.dimensions.x,.01))
 cB,gB=hug(0)
 # lengan cowo: tekstur pixel 32x32 dari warna skin + lapisan lengan baju 3D
 for o in list(cB['aR'].children_recursive):bpy.data.objects.remove(o)
-pad=empty(loc=(.12,-.56,1.17));pad.rotation_euler.y=-.04
+pad=empty(loc=(.12,-.56,1.17))
 def shade(base_,v=9):
-    return lambda x,y:tuple(int(c*(1.16 if y<4 else .72 if y>27 else 1.06-.004*y)) for c in base_)
+    return lambda x,y:tuple(int(c*(1.08 if y<4 else .8 if y>27 else 1.03-.003*y)) for c in base_)
 hand=tex('hand',shade((238,188,160)),3)
 _sk=Image.open(H+'/cowo.png').convert('RGB')
 cloth=tex('cloth',lambda x,y:_sk.getpixel((44+x//8,20+y*12//32)),4)
-box((.06,0,0),(.92,.24,.4),hand,pad,bev=.025)
-for i_ in range(4):box((.57,0,.15-i_*.1),(.12,.22,.085),hand,pad,bev=.02)
-box((-.6,0,0),(.42,.29,.45),cloth,pad,bev=.025)
-for i_ in range(26):
-    box((-.6+random.randrange(-3,4)*.052,-.165,random.randrange(-3,4)*.055),(.05,.045,.05),random.choice([cloth,cloth,mglow if i_%5==0 else cloth]),pad,bev=.006)
+def limb(p,q,w,d,m,par=None):
+    p,q=Vector(p),Vector(q);v=q-p;e_=empty(par,(p+q)/2)
+    e_.rotation_mode='QUATERNION';e_.rotation_quaternion=v.to_track_quat('X','Z')
+    box((0,0,0),(v.length,d,w),m,e_,bev=.02);return e_
+sh=Vector((-.4,-.42,1.36));el=Vector((-.44,-.6,1.2))
+limb(sh+(sh-el)*.25,el+(el-sh)*.2,.27,.25,cloth)
+box((-.5,-.03,.015),(.24,.25,.32),cloth,pad,bev=.03)
+box((.02,0,0),(.82,.21,.3),hand,pad,bev=.02)
+box((-.36,0,0),(.07,.235,.325),cloth,pad,bev=.012)
+for i_ in range(4):box((.49,0,.11-i_*.073),(.13,.19,.064),hand,pad,bev=.016)
+box((.39,-.02,.175),(.11,.17,.07),hand,pad,bev=.016)
 for k,(ids,z,mm) in enumerate((((3,4),.09,mat('ink',(.015,.008,.006))),((5,6),-.1,mglow))):
-    o=text(' '.join(word(i) for i in ids),(.05,-.128,z*.95),.135,mm,mc,pad,ext=.02);appear(o,at(ids[0]))
-    bpy.context.view_layer.update();o.scale.x=min(1,.84/max(o.dimensions.x,.01))
+    o=text(' '.join(word(i) for i in ids),(.05,-.112,z*.72),.1,mm,mc,pad,ext=.02);appear(o,at(ids[0]))
+    bpy.context.view_layer.update();o.scale.x=min(1,.7/max(o.dimensions.x,.01))
 for i,(x,z,sz) in {7:(.92,1.62,.26),8:(.55,2.38,.5),9:(1.05,.32,.46),10:(-.3,.82,.54),11:(-1.2,1.5,.3)}.items():
     y=-.75 if i==10 else .15
     appear(text(word(i),(x,y,z),sz,mwhite,serif),at(i),5.95)

@@ -85,7 +85,7 @@ def steam_mat():
     mu=N.new('ShaderNodeMath');mu.operation='MULTIPLY';Lk.new(fall.outputs[0],mu.inputs[0]);Lk.new(nz.outputs['Fac'],mu.inputs[1])
     mu2=N.new('ShaderNodeMath');mu2.operation='MULTIPLY';mu2.inputs[1].default_value=3.2;Lk.new(mu.outputs[0],mu2.inputs[0]);Lk.new(mu2.outputs[0],vo.inputs['Density']);Lk.new(vo.outputs[0],out.inputs['Volume']);return m
 stm=steam_mat();PUFF=[]
-for bx,by in ((-4.5,-3.0),(2.6,6.0),(7.5,-3.0)):
+for bx,by in ((-4.5,-4.5),(2.6,7.0),(7.5,-4.5)):
     base_=D_+V(bx,by,0)
     cube(base_+V(0,0,.45),(1.1,.6,.7),metal,bev=.05);cube(base_+V(-.25,0,.95),(.42,.42,.32),silver,bev=.1);cube(base_+V(.28,0,.9),(.32,.32,.22),dwood,bev=.05)
     for x in (-.55,.55):cube(base_+V(x,0,1.4),(.06,.06,1.3),dwood)
@@ -99,11 +99,12 @@ ACT=[]
 def walker(i,p,speed,span,y_sway=0,parent=None,sc=None):
     J=person('npc%d'%(1+i%6),p,math.pi/2 if speed>0 else -math.pi/2,sc=sc or random.uniform(.82,.96),parent=parent)
     ACT.append(('walk',J,Vector(p),speed,span,random.random()*6.28))
+# satu jalur = satu arah & satu kecepatan, jadi ga saling tembus
 for i in range(22):
-    y=(-3.5 if i%2 else 6.2)+random.uniform(-.35,.35)
-    walker(i,D_+V(random.uniform(-14,14),y,.1),random.choice([-1,1])*random.uniform(.6,1.15),30)
-for i in range(16):walker(i,V(-12+i*1.6,random.uniform(2.7,3.9),-.35),random.choice([-1,1])*.7,26,parent=crowd)
-for i in range(6):walker(i,B_+V(-6+i*2.3,random.uniform(4.6,5.8),0),random.choice([-1,1])*.5,15)
+    lane=i%2;walker(i,D_+V(-14+(i//2)*(30/11)+lane*1.1,(-3.35,5.95)[lane],.1),(.85,-.75)[lane],30,sc=.9)
+for i in range(16):
+    lane=i%2;walker(i,V(-12+(i//2)*3.25+lane*1.5,(2.65,3.85)[lane],-.05),(.7,-.6)[lane],26,parent=crowd,sc=.9)
+for i in range(5):walker(i,B_+V(-6+i*3,5.2,0),.5,15,sc=.9)
 # cowo nelpon: berdiri di bilik, tangan megang gagang
 for o in [arm,*arm.children_recursive]:
     SHOW[:]=[s_ for s_ in SHOW if s_[0]!=o];bpy.data.objects.remove(o)
