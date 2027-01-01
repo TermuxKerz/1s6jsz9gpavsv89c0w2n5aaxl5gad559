@@ -300,7 +300,7 @@ def update(t):
     for mp in STEAM: mp.inputs['Location'].default_value=(.06*math.sin(t),.04*t%7,-t*.55)
     sky(env['sky']); set_haze(*env.get('haze',((0,0,0),1,2,0)))
     sh=1.2
-    for k in CUTS: sh=max(sh,1.2+2.8*max(0,1-abs(t-k)/.35))
+    for k in CUTS: sh=max(sh,1.2+1.5*max(0,1-abs(t-k)/.35))
     sc.render.motion_blur_shutter=sh
     sc.frame_set(F0); return name
 
