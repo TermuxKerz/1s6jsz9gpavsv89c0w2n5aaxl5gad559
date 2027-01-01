@@ -301,7 +301,21 @@ def hero_taxi(b,c):
     gl=emat('htg',(.3,.42,.6),.4,.1)
     for x in (-1.39,1.39): wall_x(b,gl,x,-1.72,1.57,1.45,3.35,1,False)
     wall_y(b,gl,-1.78,-1.3,1.3,1.45,3.35,False); wall_y(b,gl,1.66,-1.3,1.3,1.45,3.35,False)
-    seat=C_((70,58,66),0,.7); bx(b,seat,.0,1.45,1.45,2.5,.18,1.0); bx(b,seat,0,1.02,1.28,2.5,.68,.19); bx(b,seat,0,-.95,1.45,2.5,.16,.45)
+    # interior sama persis detailnya dengan adegan dalam (b_cab): jok abu, dashboard, meter, setir
+    seat=M_('htseat',noise((118,116,122),6),0,False,.8); trim=M_('httrim',noise((60,57,62),4),0,False,.55)
+    bx(b,trim,0,0,1.02,2.62,3.3,.16)                                    # lantai kabin
+    bx(b,seat,0,1.45,1.45,2.5,.18,1.0); bx(b,seat,0,1.02,1.28,2.5,.68,.19)   # bangku belakang
+    for x in (-.66,.66): bx(b,seat,x,1.45,2.5,.62,.16,.34)             # headrest belakang
+    for x in (-.66,.66):                                                # kursi depan sopir + sebelahnya
+        bx(b,seat,x,-.55,1.28,1.05,.68,.19); bx(b,seat,x,-.14,1.42,1.05,.18,1.05); bx(b,seat,x,-.14,2.52,.6,.16,.34)
+    bx(b,trim,0,-.55,1.18,.34,1.15,.3)                                  # konsol tengah
+    bx(b,trim,0,-1.62,1.45,2.62,.42,.62); bx(b,trim,0,-1.62,2.07,2.62,.5,.1)  # dashboard
+    bx(b,black,-.66,-1.38,1.95,.78,.1,.52); wall_y(b,emis((.012,.03,.085),1),-1.32,-1.0,-.32,2.02,2.42,False)  # meter/screen kayak dalam
+    bx(b,emis((.05,.45,1),2.5),-.82,-1.3,2.1,.4,.02,.035)
+    stk,Wp,Hp=sign_mat('請扣安全帶',(40,30,0),False,.5,(236,176,30),(236,176,30)); wall_y(b,stk,-1.31,-.98,-.34,1.62,1.62+Hp/Wp,False)
+    for s_ in (-1,1): bx(b,trim,s_*1.3,0,1.45,.08,3.3,.5)               # panel pintu dalam
+    bx(b,black,0,-1.72,3.02,.72,.08,.3)                                 # spion tengah
+    bx(b,emis((1,.85,.6),3),0,.1,3.3,.5,.5,.05)                        # lampu kabin
     for x in (-1.38,1.38):
         for y in (-1.85,1.85): bx(b,black,x,y,.1,.36,1.1,.9); bx(b,black,x,y,.0,.36,.75,1.08); bx(b,hub,x*1.15,y,.36,.06,.4,.36)
     for y,m in ((-2.86,'f'),(2.86,'r')):
@@ -313,6 +327,17 @@ def hero_taxi(b,c):
     top,Wp,Hp=sign_mat('的士',(255,252,240),False,2.2,(150,20,30),(255,240,220))
     bx(b,C_((230,230,230),.3),0,-.4,3.52,1.0,.5,.38); wall_y(b,top,-.66,-.44,.44,3.54,3.88,False)
     point(c,(1,.82,.6),30,(0,.1,3.15))
+
+def steering(c,tx,x):
+    def mk(b,c):
+        dk=C_((24,24,28),0,.5)
+        bx(b,dk,x,-1.22,2.42,.86,.07,.09); bx(b,dk,x,-1.22,1.78,.86,.07,.09)
+        for s_ in (-1,1): bx(b,dk,x+s_*.4,-1.22,1.82,.09,.07,.64)
+        bx(b,dk,x,-1.22,2.08,.86,.07,.09); bx(b,dk,x,-1.38,2.02,.14,.34,.14)
+    g=group(c,mk); g.parent=tx; return g
+def driver(c,tx,x):
+    D=character(c,NPC_SKINS[4%len(NPC_SKINS)],(x,-.55,1.47-LEG),0); D['root'].parent=tx; steering(c,tx,x)
+    return sit((x,-.55,1.47-LEG),0,head=(.05,0,0),aR=(-1.18,.18,0),aL=(-1.18,-.18,0),eR=(-.35,0,0),eL=(-.35,0,0)),D
 
 # ============ jalan malam: dari udara lalu ke jendela taksi ============
 def b_street(st,c):
@@ -326,8 +351,8 @@ def b_street(st,c):
     cart.done(); steam(c,(-7.9,12.4,1.95),1.8,3.4,3.2); point(c,(1,.6,.3),60,(-7.4,12.0,2.4))
     scatter(c,'litter',(206,196,170),70,-10.8,-7.2,-4,45,.29,51); scatter(c,'litter',(180,70,60),40,7.2,10.8,-4,45,.29,52); scatter(c,'pebble',(96,92,100),220,-10.8,-7.2,-4,45,.28,53)
     tx=group(c,hero_taxi)
-    tint=group(c,lambda b,c: wall_x(b,emat('tint',(.004,.006,.012),1,.72),-1.4,-1.68,-.22,1.48,3.32,-1,False)); tint.parent=tx
-    M=character(c,MY_SKIN,(-.66,1.16,1.47-LEG),0); M['root'].parent=tx
+    tint=group(c,lambda b,c: wall_x(b,emat('tint',(.004,.006,.012),1,.16),-1.4,-1.68,-.22,1.48,3.32,-1,False)); tint.parent=tx
+    M=character(c,MY_SKIN,(-.66,1.16,1.47-LEG),0); M['root'].parent=tx; fd,D=driver(c,tx,-.66)
     b1=group(c,lambda b,c: bus(b,c,0,0,-1)); b2=group(c,lambda b,c: bus(b,c,0,0,1,(176,40,44)))
     peds=[]
     for i in range(12):
@@ -344,7 +369,7 @@ def b_street(st,c):
     seat=sit((-.66,1.16,1.47-LEG),0,head=(.02,0,-.55),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
     st['focus']=lambda t: (-2.5,14,2) if t<25.4 else (-4.9,ty(t),2.3); st['fstop']=.5
     def upd(st,t):
-        keyloc(tx,lambda q: Vector((-3.7,ty(q),0)),t); animate(M,seat,t)
+        keyloc(tx,lambda q: Vector((-3.7,ty(q),0)),t); animate(M,seat,t); animate(D,fd,t)
         keyloc(b1,lambda q: Vector((2.4,62-(q-23)*9,0)),t); keyloc(b2,lambda q: Vector((5.3,4+(q-23)*7,0)),t)
         for J,x,y,sp,i in peds:
             p=idle(t+i,(x,(y+sp*(t-23))%44,.28),0 if sp<0 else math.pi); walk(p,t*abs(sp)*3.4+i,.8); pose(J,p)
@@ -454,7 +479,7 @@ def b_tunnel(st,c):
     st['focus']=lambda t: (1.7,0,2.4) if t<42.4 else (.9,5,3.2); st['fstop']=.65
     for y in (-10,4,18,32,48,68,92): area(c,(1,.88,.66),430,4,(0,y,6.3),(0,y,0))
     tx=group(c,hero_taxi); tx.location=(1.7,0,0); tx.rotation_euler=(0,0,math.pi)
-    M=character(c,MY_SKIN,(.66,1.16,1.47-LEG),0); M['root'].parent=tx
+    M=character(c,MY_SKIN,(.66,1.16,1.47-LEG),0); M['root'].parent=tx; fd,D=driver(c,tx,.66)
     other=group(c,lambda b,c: taxi(b,c,0,0,1)); other2=group(c,lambda b,c: taxi(b,c,0,0,1))
     s8,t8=chars(slot(37.8,40.6))
     va=vox(c,s8[:2],(.94,.92,.86),.7,1.5); vb=vox(c,s8[2:6],(.94,.92,.86),.74,1.5); vc=vox(c,s8[6:],(.94,.92,.86),.62,1.5)
@@ -475,7 +500,7 @@ def b_tunnel(st,c):
     def upd(st,t):
         br=ease(t,42.38,42.75)
         keyloc(road,lambda q: Vector((0,-((q*17)%8),0)),t); hide_tree(road,c,t>=42.45)
-        animate(M,seat,t)
+        animate(M,seat,t); animate(D,fd,t)
         keyloc(other,lambda q: Vector((-3.6,16+(q-37.4)*3,0)),t); keyloc(other2,lambda q: Vector((2.4,34+(q-37.4)*2,0)),t)
         for o_,ts,p,al in ((va,t8[:2],(.1,3.0,3.5),1),(vb,t8[2:6],(.2,-.1,4.35),1)):
             if o_: o_.show(t,[a-.08 for a in ts],40.35,p,rot=face(p),anim='assemble',out='burst',odur=.3)
