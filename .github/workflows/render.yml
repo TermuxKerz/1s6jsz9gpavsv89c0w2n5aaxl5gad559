@@ -2,41 +2,68 @@ name: render
 on:
   workflow_dispatch:
     inputs:
-      res: {description: "Resolusi", default: "1080"}
-      samples: {description: "Sampel", default: "16"}
-      step: {description: "1 = 90fps penuh, 3 = preview 30fps", default: "4"}
+      res: { description: "Resolusi persegi", default: "1080" }
+      samples: { description: "Sampel per piksel", default: "16" }
+      offset: { description: "Detik lagu saat klip mulai", default: "49.25" }
 jobs:
-  render:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - id: p
+        run: echo "parts=[$(seq -s, 0 119)]" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.11"}
-      - run: |
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Pasang Blender
+        run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 libgl1 libegl1 fonts-noto-cjk fonts-dejavu
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk libxi6 libxxf86vm1 libxfixes3 libxrender1 libsm6 libxkbcommon0 libgl1 libegl1
           pip install -q bpy==4.5.18 numpy==1.26.4 pillow
-      - run: test -f lirik.lrc || curl -fsSL https://raw.githubusercontent.com/TermuxKerz/NgapainSihJirBelajarrepo/HEAD/lirik-wordsync.txt -o lirik.lrc && python cek_lirik.py
-      - run: python full.py --res ${{ inputs.res }} --samples ${{ inputs.samples }} --step ${{ inputs.step }} --part ${{ matrix.part }} --parts 40
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: "frames-${{ matrix.part }}", path: "out/f*.jpg", compression-level: 0}
+      - name: Render 120 fps
+        run: |
+          test -f lirik-wordsync.txt || { echo "lirik-wordsync.txt belum ada di repo"; exit 1; }
+          S=$(( ${{ matrix.part }} * 5908 / 120 )); E=$(( (${{ matrix.part }} + 1) * 5908 / 120 ))
+          python anim.py --out out --start $S --end $E --res ${{ inputs.res }} --samples ${{ inputs.samples }} --offset ${{ inputs.offset }}
+          ffmpeg -v error -framerate 120 -start_number $S -i out/f%05d.jpg -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p seg_$(printf %03d ${{ matrix.part }}).mp4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: seg-${{ matrix.part }}
+          path: seg_*.mp4
+          compression-level: 0
+          retention-days: 2
+          overwrite: true
   video:
     needs: render
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {pattern: "frames-*", path: out, merge-multiple: true}
-      - run: |
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: seg-*
+          path: seg
+          merge-multiple: true
+      - name: Gabung jadi video
+        run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          FPS=$((90 / ${{ inputs.step }}))
-          A=""; if [ -f audio.m4a ]; then A="-i audio.m4a -c:a copy"; fi
-          ffmpeg -framerate $FPS -pattern_type glob -i 'out/f*.jpg' $A -c:v libx264 -crf 17 -pix_fmt yuv420p -shortest video.mp4
-      - uses: actions/upload-artifact@v4
-        with: {name: video, path: video.mp4}
+          test "$(ls seg/seg_*.mp4 | wc -l)" -eq 120 || { echo "segmen belum lengkap"; exit 1; }
+          for f in seg/seg_*.mp4; do echo "file '$f'"; done > list.txt
+          A=""
+          if [ -f audio.m4a ]; then A="-i audio.m4a -c:a copy"; fi
+          ffmpeg -v error -f concat -safe 0 -i list.txt $A -c:v copy -shortest video.mp4
+      - uses: actions/upload-artifact@v7
+        with:
+          name: video
+          path: video.mp4
+          overwrite: true
