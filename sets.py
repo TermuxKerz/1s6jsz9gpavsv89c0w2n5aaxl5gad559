@@ -9,7 +9,7 @@ BLACK=[(.002,.002,.004)]*4
 SIT=dict(lR=(-1.52,.05,0),lL=(-1.52,-.05,0),kR=(1.5,0,0),kL=(1.5,0,0))
 def sit(pos,rz,**kw):
     def f(t):
-        d=dict(SIT); d.update(aR=(-.5,.1,0),aL=(-.5,-.1,0),eR=(-.6,0,0),eL=(-.6,0,0)); d.update(kw)
+        d=dict(SIT); d.update(aR=(-.5,.1,0),aL=(-.5,-.1,0),eR=(-.6,0,0),eL=(-.6,0,0),torso=(-.07,0,0)); d.update(kw)
         p=posed(t,pos,rz,**d); p['bob']=math.sin(t*2.3)*.006; return p
     return f
 def body_points(c,J,n,seed=5):
@@ -301,7 +301,7 @@ def hero_taxi(b,c):
     gl=emat('htg',(.3,.42,.6),.4,.1)
     for x in (-1.39,1.39): wall_x(b,gl,x,-1.72,1.57,1.45,3.35,1,False)
     wall_y(b,gl,-1.78,-1.3,1.3,1.45,3.35,False); wall_y(b,gl,1.66,-1.3,1.3,1.45,3.35,False)
-    seat=C_((70,58,66),0,.7); bx(b,seat,.0,1.45,1.45,2.5,.18,1.0); bx(b,seat,0,-.95,1.45,2.5,.16,.45)
+    seat=C_((70,58,66),0,.7); bx(b,seat,.0,1.45,1.45,2.5,.18,1.0); bx(b,seat,0,1.02,1.28,2.5,.68,.19); bx(b,seat,0,-.95,1.45,2.5,.16,.45)
     for x in (-1.38,1.38):
         for y in (-1.85,1.85): bx(b,black,x,y,.1,.36,1.1,.9); bx(b,black,x,y,.0,.36,.75,1.08); bx(b,hub,x*1.15,y,.36,.06,.4,.36)
     for y,m in ((-2.86,'f'),(2.86,'r')):
@@ -327,7 +327,7 @@ def b_street(st,c):
     scatter(c,'litter',(206,196,170),70,-10.8,-7.2,-4,45,.29,51); scatter(c,'litter',(180,70,60),40,7.2,10.8,-4,45,.29,52); scatter(c,'pebble',(96,92,100),220,-10.8,-7.2,-4,45,.28,53)
     tx=group(c,hero_taxi)
     tint=group(c,lambda b,c: wall_x(b,emat('tint',(.004,.006,.012),1,.72),-1.4,-1.68,-.22,1.48,3.32,-1,False)); tint.parent=tx
-    M=character(c,MY_SKIN,(-.66,.75,1.2-LEG),0); M['root'].parent=tx
+    M=character(c,MY_SKIN,(-.66,1.16,1.47-LEG),0); M['root'].parent=tx
     b1=group(c,lambda b,c: bus(b,c,0,0,-1)); b2=group(c,lambda b,c: bus(b,c,0,0,1,(176,40,44)))
     peds=[]
     for i in range(12):
@@ -341,7 +341,7 @@ def b_street(st,c):
     st['cam']=campath([(23.0,(3,-3,28),(0,24,0),28,.06),(23.9,(1.5,-3.2,21),(-.5,22,1),28,0),(25.0,(-1.8,-1,10.5),(-2.6,14,2),28,-.035),(25.75,(-7.8,6.4,3.8),(-3.7,9.4,1.9),34,0),
         (26.15,(-9.4,8.6,2.9),(-3.7,9.1,2.05),37,0),(27.2,(-8.4,9.3,2.65),(-3.7,9.2,2.15),37,.035),(27.9,(-6.8,9.9,2.6),(-3.7,9.2,2.2),34,0),(28.45,(-4.6,9.5,2.5),(-2.4,9.1,2.3),28,0),(28.65,(-3.4,9.3,2.45),(-.5,9.0,2.3),26,0)])
     rm=emis((.62,.74,1),.85,.42); R0=np.random.default_rng(3).uniform((-11,-8,0),(11,40,18),(1100,3))
-    seat=sit((-.66,.75,1.2-LEG),0,head=(.02,0,-.55),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
+    seat=sit((-.66,1.16,1.47-LEG),0,head=(.02,0,-.55),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
     st['focus']=lambda t: (-2.5,14,2) if t<25.4 else (-4.9,ty(t),2.3); st['fstop']=.5
     def upd(st,t):
         keyloc(tx,lambda q: Vector((-3.7,ty(q),0)),t); animate(M,seat,t)
@@ -370,8 +370,8 @@ def b_cab(st,c):
     for y0,y1,z0,z1 in ((-2.8,-1.7,.2,3.6),(2.0,3.4,.2,3.6),(-1.7,2.0,.2,1.5),(-1.7,2.0,3.15,3.6)): b.box(trim,(-2.46,y0,z0),(-2.3,y1,z1))
     b.box(red,(-2.31,-1.7,1.28),(-2.27,2.0,1.46)); b.box(dk,(-2.32,.35,1.5),(-2.26,.47,3.15))
     for y in (-2.0,-.6,.8,2.2): bx(b,trim,0,y,3.5,4.6,.1,.1)
-    bx(b,seat,.6,-1.0,.2,3.1,1.3,.75); bx(b,seat,.6,-1.85,.95,3.1,.35,1.35)
-    bx(b,trim,-.9,2.3,.2,1.9,.24,1.75); bx(b,seat,.9,2.05,.2,1.35,.32,1.95); bx(b,seat,.9,2.05,2.2,.7,.28,.42)
+    bx(b,seat,.6,-1.34,.2,3.1,.68,.57); bx(b,seat,.6,-1.85,.2,3.1,.35,2.1)
+    bx(b,trim,-.9,2.3,.2,1.9,.24,1.75); bx(b,seat,.9,1.28,.2,1.35,.68,.57); bx(b,seat,.9,.78,.2,1.35,.32,1.95); bx(b,seat,.9,.78,2.2,.7,.28,.42)
     bx(b,dk,-.9,2.24,2.0,1.5,.12,.94); wall_y(b,emis((.012,.03,.085),1),2.17,-1.57,-.23,2.07,2.87,False)
     bx(b,emis((.05,.45,1),2.5),-1.15,2.15,2.22,.62,.02,.035); bx(b,C_((90,92,100)),-.62,2.15,2.22,.34,.02,.02)
     stk,Wp,Hp=sign_mat('請扣安全帶',(40,30,0),False,.5,(236,176,30),(236,176,30)); wall_y(b,stk,2.17,-1.4,-.4,1.45,1.45+Hp/Wp,False)
@@ -379,9 +379,9 @@ def b_cab(st,c):
     wall_y(b,M_('cfront',asphalt(),0,False),3.4,-2.3,2.3,.2,3.6)
     for x,z,col in ((-1.5,2.6,(1,.05,.02)),(-.2,2.5,(1,.7,.2)),(1.6,2.7,(.2,.8,1))): bx(b,emis(col,4),x,3.36,z,.22,.02,.1)
     b.done()
-    M=character(c,MY_SKIN,(1.32,-.85,.95-LEG),math.pi); mm=meshes_of(c,M)
-    D=character(c,NPC_SKINS[4%len(NPC_SKINS)],(.9,1.5,.95-LEG),math.pi)
-    fm=sit((1.32,-.85,.95-LEG),math.pi,head=(.06,0,.3)); fd=sit((.9,1.5,.95-LEG),math.pi,aR=(-1.2,.1,0),aL=(-1.2,-.1,0))
+    M=character(c,MY_SKIN,(1.32,-1.47,.77-LEG),math.pi); mm=meshes_of(c,M)
+    D=character(c,NPC_SKINS[4%len(NPC_SKINS)],(.9,1.13,.77-LEG),math.pi)
+    fm=sit((1.32,-1.47,.77-LEG),math.pi,head=(.06,0,.3)); fd=sit((.9,1.13,.77-LEG),math.pi,aR=(-1.2,.1,0),aL=(-1.2,-.1,0))
     pose(M,fm(35.8)); P0=body_points(c,M,1100); cen=P0.mean(0); mats=skin_mats(); nz=np.random.default_rng(9).normal(0,1,(1100,3))
     # luar jendela: deretan toko yang bergerak
     def shops(g,c):
@@ -454,7 +454,7 @@ def b_tunnel(st,c):
     st['focus']=lambda t: (1.7,0,2.4) if t<42.4 else (.9,5,3.2); st['fstop']=.65
     for y in (-10,4,18,32,48,68,92): area(c,(1,.88,.66),430,4,(0,y,6.3),(0,y,0))
     tx=group(c,hero_taxi); tx.location=(1.7,0,0); tx.rotation_euler=(0,0,math.pi)
-    M=character(c,MY_SKIN,(.66,.75,1.2-LEG),0); M['root'].parent=tx
+    M=character(c,MY_SKIN,(.66,1.16,1.47-LEG),0); M['root'].parent=tx
     other=group(c,lambda b,c: taxi(b,c,0,0,1)); other2=group(c,lambda b,c: taxi(b,c,0,0,1))
     s8,t8=chars(slot(37.8,40.6))
     va=vox(c,s8[:2],(.94,.92,.86),.7,1.5); vb=vox(c,s8[2:6],(.94,.92,.86),.74,1.5); vc=vox(c,s8[6:],(.94,.92,.86),.62,1.5)
@@ -471,7 +471,7 @@ def b_tunnel(st,c):
     st['cam']=campath([(37.4,(-3.6,1.4,2.5),(1.7,-.1,1.9),28,.1),(38.4,(-5.9,.3,2.9),(1.5,.4,2.3),28,0),(39.15,(-5.6,-4.8,3.5),(1.3,.9,2.4),29,-.035),(40.05,(.1,-9,4.0),(1.2,2,2.8),30,0),
         (40.9,(1.4,-9.8,4.4),(.8,8,3.6),30,0),(42.2,(1.35,-9.9,4.6),(.6,9,3.8),30,0),(43.5,(1.0,-8,4.2),(.3,8,3.6),32,.05)])
     st['shake']=lambda t: .06*ease(t,42.35,42.5)*(1-ease(t,43.0,43.4))
-    seat=sit((.66,.75,1.2-LEG),0,head=(.05,0,.4),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
+    seat=sit((.66,1.16,1.47-LEG),0,head=(.05,0,.4),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
     def upd(st,t):
         br=ease(t,42.38,42.75)
         keyloc(road,lambda q: Vector((0,-((q*17)%8),0)),t); hide_tree(road,c,t>=42.45)
