@@ -16,8 +16,8 @@ def body_points(c,J,n,seed=5):
     bpy.context.view_layer.update()
     pts=np.array([o.matrix_world@v.co for o in meshes_of(c,J) for v in o.data.vertices])
     r=np.random.default_rng(seed); return pts[r.integers(0,len(pts),n)]+r.normal(0,.03,(n,3))
-def skin_mats():
-    a=np.array(Image.open(MY_SKIN).convert('RGBA')).reshape(-1,4); a=a[a[:,3]>200][:,:3]//32
+def skin_mats(path=None):
+    a=np.array(Image.open(path or MY_SKIN).convert('RGBA')).reshape(-1,4); a=a[a[:,3]>200][:,:3]//32
     u,n=np.unique(a,axis=0,return_counts=True); top=u[np.argsort(-n)[:4]]*32+16
     return [C_(tuple(int(v) for v in k),.45) for k in top]
 
@@ -157,7 +157,10 @@ def b_tower(st,c):
     silver=M_('phs',solid((186,190,198),3),.04,True,.3,.6,.6); dk=C_((30,30,36))
     bx(b,silver,.85,12.0,H+1.15,1.24,.16,2.4); bx(b,emis((.22,.42,.12),1.0),.85,11.91,14.33,.84,.03,.44)
     for i in range(4):
-        for j in range(3): bx(b,C_((228,230,234),.1),.62+j*.22,11.9,13.72-i*.22,.16,.05,.15)
+        for j in range(3):
+            bx(b,C_((228,230,234),.1),.62+j*.22,11.9,13.72-i*.22,.16,.05,.15)
+            nm,Wp,Hp=sign_mat('123456789*0#'[i*3+j],(25,25,35),False,.35,(228,230,234),(228,230,234))
+            wall_y(b,nm,11.872,.62+j*.22-.055,.62+j*.22+.055,13.72-i*.22-.055,13.72-i*.22+.055,False)
     bx(b,dk,1.3,11.9,13.9,.14,.05,.34); bx(b,C_((40,90,190),.15),1.3,11.9,13.45,.18,.05,.14); bx(b,dk,.85,11.9,12.72,.4,.05,.2)
     bx(b,C_((242,190,40),.1),1.22,11.9,12.65,.36,.04,.28)
     bx(b,C_((238,236,228),.28),.85,11.95,14.9,1.36,.06,.6)
@@ -365,7 +368,7 @@ def b_street(st,c):
     cart.done(); steam(c,(-7.9,12.4,1.95),1.8,3.4,3.2); point(c,(1,.6,.3),60,(-7.4,12.0,2.4))
     scatter(c,'litter',(206,196,170),70,-10.8,-7.2,-4,45,.29,51); scatter(c,'litter',(180,70,60),40,7.2,10.8,-4,45,.29,52); scatter(c,'pebble',(96,92,100),220,-10.8,-7.2,-4,45,.28,53)
     tx=group(c,hero_taxi)
-    M=character(c,MY_SKIN,(-.66,1.16,1.20-LEG),0); M['root'].parent=tx; fd,D=driver(c,tx,.66)
+    M=character(c,MY_SKIN,(-.66,1.16,1.20-LEG),0); M['root'].parent=tx; G=character(c,GIRL_SKIN,(.66,1.16,1.20-LEG),0); G['root'].parent=tx; fd,D=driver(c,tx,.66)
     b1=group(c,lambda b,c: bus(b,c,0,0,-1)); b2=group(c,lambda b,c: bus(b,c,0,0,1,(176,40,44)))
     peds=[]
     for i in range(12):
@@ -387,12 +390,13 @@ def b_street(st,c):
         (26.15,(-9.2,8.4,3.1),(-3.7,9.1,2.05),37,0),(27.2,(-8.3,9.25,2.7),(-3.7,9.2,2.15),37,.03),(27.9,(-7.4,9.2,3.0),(-4.4,9.9,2.3),34,0),(28.45,(-6.9,9.15,3.05),(-4.4,9.9,2.32),31,0),(28.65,(-6.7,9.1,3.05),(-4.4,9.9,2.32),30,0)])
     rm=emis((.62,.74,1),.85,.42); R0=np.random.default_rng(3).uniform((-11,-8,0),(11,40,18),(1100,3))
     seat=sit((-.66,1.16,1.20-LEG),0,head=(.02,0,-.55),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
+    seatg=sit((.66,1.16,1.20-LEG),0,head=(.02,0,.55),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
     st['focus']=lambda t: (-2.5,14,2) if t<25.4 else (-4.9,ty(t),2.3); st['fstop']=.7
     def upd(st,t):
-        keyloc(tx,lambda q: Vector((-3.7,ty(q),0)),t); animate(M,seat,t); animate(D,fd,t)
+        keyloc(tx,lambda q: Vector((-3.7,ty(q),0)),t); animate(M,seat,t); animate(G,seatg,t); animate(D,fd,t)
         keyloc(b1,lambda q: Vector((2.4,62-(q-23)*9,0)),t); keyloc(b2,lambda q: Vector((5.3,4+(q-23)*7,0)),t)
         for J,x,y,sp,i in peds:
-            p=idle(t+i,(x,(y+sp*(t-23))%44,.28),0 if sp<0 else math.pi); walk(p,t*abs(sp)*3.4+i,.8); pose(J,p)
+            p=idle(t+i,(x,-6+((y+6+sp*(t-23))%52),.28),0 if sp<0 else math.pi); walk(p,(t-23)*abs(sp)*3.4+i*1.7,.8); pose(J,p)
         v=[]
         for x,y,z in R0:
             z=(z-t*19)%18; v+=[(x,y,z),(x+.007,y,z),(x+.07,y,z+.48),(x+.063,y,z+.48)]
@@ -433,10 +437,24 @@ def b_cab(st,c):
     wall_y(b,M_('cfront',asphalt(),0,False),3.4,-2.3,2.3,.2,3.18)
     for x,z,col in ((-1.5,2.6,(1,.05,.02)),(-.2,2.5,(1,.7,.2)),(1.6,2.7,(.2,.8,1))): bx(b,emis(col,4),x,3.36,z,.22,.02,.1)
     b.done()
-    M=character(c,MY_SKIN,(-1.32,-1.47,.77-LEG),math.pi); mm=meshes_of(c,M)
+    # KEBALIKAN example: POV cowok (Yamzz), cewek (Elaina) di sebelah yang diraih lalu hancur
+    G=character(c,GIRL_SKIN,(-1.32,-1.47,.77-LEG),math.pi); mm=meshes_of(c,G)
+    M=character(c,MY_SKIN,(.35,-1.47,.77-LEG),math.pi)
     D=character(c,NPC_SKINS[4%len(NPC_SKINS)],(.9,1.13,.77-LEG),math.pi)
-    fm=sit((-1.32,-1.47,.77-LEG),math.pi,head=(.06,0,-.3)); fd=sit((.9,1.13,.77-LEG),math.pi,head=(.05,0,0),aR=(-1.42,.16,0),aL=(-1.42,-.16,0),eR=(-.18,0,0),eL=(-.18,0,0))
-    pose(M,fm(35.8)); P0=body_points(c,M,1100); cen=P0.mean(0); mats=skin_mats(); nz=np.random.default_rng(9).normal(0,1,(1100,3))
+    fg=sit((-1.32,-1.47,.77-LEG),math.pi,head=(.06,0,-.55),aR=(-.55,.35,0),aL=(-.5,-.1,0),eR=(-.7,0,0),eL=(-.6,0,0))
+    def fm(t):
+        r=min(1,max(0,(t-34.7)/.85)); r=r*r*(3-2*r)  # tangan Yamzz meraih, menyentuh Elaina ~35.55
+        base=sit((.35,-1.47,.77-LEG),math.pi,head=(.05,0,-.5*r),aL=(-.5,-.1,0),eL=(-.6,0,0))(t)
+        sh=Vector((.35-(4+AW/2)*PX,-1.47,.77-LEG+22*PX)); tgt=Vector((-1.02,-1.32,2.02))
+        d=Matrix.Rotation(-math.pi,3,'Z')@(tgt-sh)
+        e=Vector((0,0,-1)).rotation_difference(d.normalized()).to_euler()
+        base['aR']=tuple(a+(b_-a)*r for a,b_ in zip(base['aR'],(e.x,e.y,e.z))); base['eR']=tuple(v*(1-r) for v in base['eR'])
+        return base
+    fd=sit((.9,1.13,.77-LEG),math.pi,head=(.05,0,0),aR=(-1.42,.16,0),aL=(-1.42,-.16,0),eR=(-.18,0,0),eL=(-.18,0,0))
+    hb=Builder(c); bx(hb,C_((18,16,22),.1),-.55,0,0,1.1,.34,.34); bx(hb,C_((190,30,40),.1),-.95,0,0,.3,.36,.36); bx(hb,C_((40,220,230),.15),-1.28,0,0,.36,.3,.3)
+    povhand=bpy.data.objects.new('povhand',None); c.objects.link(povhand)
+    for o in hb.done(): o.parent=povhand
+    pose(G,fg(35.8)); P0=body_points(c,G,1100); cen=P0.mean(0); mats=skin_mats(GIRL_SKIN); nz=np.random.default_rng(9).normal(0,1,(1100,3))
     # luar jendela: deretan toko yang bergerak
     def shops(g,c):
         pave=M_('cpave',concrete((110,106,116)),0,False,.35); road=M_('croad',asphalt(),0,False,.15,.6)
@@ -461,33 +479,37 @@ def b_cab(st,c):
             for k in range(3): bx(g,emis([(1,.6,.2),(.3,.7,1),(1,.2,.4)][k],5),-40-k*5,y+k*2.3,1.6+k*.5,.5,.5,.35)
             for dx,dy in ((-8.2,1.5),(-5.6,3.5),(-3.4,5.5),(-6.8,6.5)): bx(g,C_((80,140,70),.08),dx,y+dy,.5,.4,.4,.5)
     pk=group(c,park);     scatter(c,'litter',(205,196,170),50,-7.4,-3.6,-30,42,.41,55,parent=strip)
-    st['focus']=lambda t: (.55,2.15,2.3) if t<30.0 else (-2.3,.12,2.34) if t<33.2 else (-1.4,-.8,2.5); st['fstop']=.75; st['hand']=.008
+    st['focus']=lambda t: (.55,2.15,2.3) if t<30.0 else (-2.3,.12,2.34) if t<33.2 else (-1.32,-1.45,2.36); st['fstop']=.75; st['hand']=.008
     area(c,(1,.78,.52),340,3,(-4.2,.5,5.2),(-7.6,.5,1.4)); area(c,(.75,.85,1),60,2,(-3.2,.5,3.4),(0,0,2)); area(c,(1,.8,.6),45,1.2,(.4,-1.6,3.0),(.4,0,1)); point(c,(.2,.5,1),14,(.9,1.8,2.2)); point(c,(1,.75,.5),25,(.2,-.2,2.9))
     s6,t6=chars(slot(27.6,29.6)); screen=vox(c,s6,(.85,.9,1),.18,1.4)
     sk,tk=chars(slot(29.6,33.0)); glass=vox(c,sk,(.9,.9,.86),.34,1.25)
     sl_,tl=chars(slot(34.5,37.0)); vert=vox(c,sl_,(.94,.9,.86),.36,1.6,vertical=True)
     st['cam']=campath([(28.6,(-.35,-2.25,2.7),(.35,2.1,2.15),26,0),(29.7,(-.25,-2.0,2.7),(.4,2.1,2.18),27,0),(30.45,(.35,-.25,2.64),(-2.3,.25,2.3),24,.015),(32.6,(.3,.55,2.64),(-2.3,.8,2.24),25,0),
-        (33.4,(.55,.35,2.66),(-2.1,.55,2.2),27,0),(34.25,(.25,.95,2.7),(-1.35,-.75,2.35),30,-.04),(35.6,(0,1.1,2.7),(-1.4,-.8,2.38),34,0),(36.6,(-.25,1.15,2.7),(-1.35,-.85,2.32),32,.03),
+        (33.4,(.45,-.55,2.66),(-1.5,-.9,2.3),27,0),(34.25,(.35,-.62,2.62),(-1.32,-1.4,2.34),31,-.02),(35.6,(.3,-.55,2.6),(-1.32,-1.42,2.36),34,0),(36.6,(.25,-.5,2.58),(-1.35,-1.42,2.32),32,.02),
         (37.05,(-1.1,.55,2.6),(-3.6,.4,2.25),28,0),(37.45,(-3.1,.35,2.45),(-9,.2,2.1),28,.1)])
     def upd(st,t):
-        animate(M,fm,t); animate(D,fd,t)
+        animate(G,fg,t); animate(M,fm,t); animate(D,fd,t)
+        for o in meshes_of(c,M): o.hide_render=True  # POV Yamzz: badan sendiri nggak nutupin kamera
+        hr=min(1,max(0,(t-34.6)/.95)); hr=hr*hr*(3-2*hr)
+        povhand.location=Vector((.75,-.55,1.62)).lerp(Vector((.28,-.72,1.95)),hr); povhand.rotation_euler=(0,-.12*hr,.18*hr)
+        for o in povhand.children: o.hide_render=not 34.6<t<36.95
         keyloc(strip,lambda q: Vector((0,-(((q-28.6)*6.5)%12),0)),t); keyloc(pk,lambda q: Vector((0,-(((q-28.6)*6.5)%8),0)),t)
-        hide_tree(strip,c,t>=33.6); hide_tree(pk,c,t<33.6)
+        hide_tree(strip,c,False); hide_tree(pk,c,True)  # jangan swap adegan di balik kaca: toko+pejalan kaki jalan terus smooth
         for J,x,y0,dr,i in cpeds:
-            yy=-30+((y0+30-(t-28.6)*(6.5-dr*1.25))%72)
-            pp=idle(t+i,(x,yy,.4),0 if dr<0 else math.pi); walk(pp,(t*1.25+i)*3.4,.85); pose(J,pp)
-            for o in meshes_of(c,J): o.hide_render=t>=33.6
+            rel=6.5-dr*1.25; yy=-34+((y0+34-(t-28.6)*rel)%84)
+            pp=idle(t+i,(x,yy,.4),0 if dr<0 else math.pi); walk(pp,(t-28.6)*1.25*3.4+i*1.7,.85); pose(J,pp)
         if screen: screen.show(t,[a-.05 for a in t6],33.4,(.55,2.13,2.32),anim='type',fade=0)
         if glass: glass.show(t,[a-.08 for a in tk],33.1,(-2.25,.45,2.48),rot=(math.pi/2,0,math.pi/2),anim='assemble',alpha=.9,fade=.3)
         if vert:
             p=(-2.05,-.45,2.42); vert.show(t,[a-.08 for a in tl],36.75,p,rot=face(p),anim='drop',fade=.2)
-        u=(t-35.75)/1.0; gone=0<u<1
-        for o in mm: o.hide_render=gone and .04<u<.94
+        u=(t-35.55)/1.15; gone=0<u<1  # disentuh -> hancur perlahan jadi balok
+        for o in mm: o.hide_render=gone and u>.32
         if gone:
-            k=math.sin(math.pi*u)**.8; ang=k*1.6
-            P=cen+(P0-cen)*(1+k*1.1)+nz*(k*.3); d=P-cen
+            k=u**.7; ang=k*1.2
+            P=cen+(P0-cen)*(1+k*.9)+nz*(k*.35); d=P-cen
             P=cen+np.c_[d[:,0]*math.cos(ang)-d[:,1]*math.sin(ang),d[:,0]*math.sin(ang)+d[:,1]*math.cos(ang),d[:,2]]
-            for i,m in enumerate(mats): cubes(P[i::4],.085*(1+.6*k),m,(np.arange(len(P[i::4]))*.7+t*5*k))
+            P=P[:max(1,int(len(P)*min(1,.25+u)))]; 
+            for i,m in enumerate(mats): cubes(P[i::4],.08*(1+.5*k),m,(np.arange(len(P[i::4]))*.7+t*4*k))
         return dict(sky=[(.03,.02,.06),(.02,.02,.07),(.01,.012,.05),(.004,.006,.02)] if t<33 else [(.05,.04,.16),(.03,.035,.14),(.012,.018,.09),(.004,.006,.03)])
     st['update']=upd
 
@@ -513,7 +535,7 @@ def b_tunnel(st,c):
     st['focus']=lambda t: (1.7,0,2.4) if t<42.4 else (.9,5,3.2); st['fstop']=.65
     for y in (-10,4,18,32,48,68,92): area(c,(1,.88,.66),430,4,(0,y,6.3),(0,y,0))
     tx=group(c,hero_taxi); tx.location=(1.7,0,0); tx.rotation_euler=(0,0,math.pi)
-    M=character(c,MY_SKIN,(.66,1.16,1.20-LEG),0); M['root'].parent=tx; fd,D=driver(c,tx,-.66)
+    M=character(c,MY_SKIN,(.66,1.16,1.20-LEG),0); M['root'].parent=tx; G=character(c,GIRL_SKIN,(-.66,1.16,1.20-LEG),0); G['root'].parent=tx; fd,D=driver(c,tx,-.66)
     other=group(c,lambda b,c: taxi(b,c,0,0,1)); other2=group(c,lambda b,c: taxi(b,c,0,0,1))
     s8,t8=chars(slot(37.8,40.6))
     va=vox(c,s8[:2],(.94,.92,.86),.7,1.5); vb=vox(c,s8[2:6],(.94,.92,.86),.74,1.5); vc=vox(c,s8[6:],(.94,.92,.86),.62,1.5)
@@ -531,10 +553,11 @@ def b_tunnel(st,c):
         (40.9,(1.4,-9.8,4.4),(.8,8,3.6),30,0),(42.2,(1.35,-9.9,4.6),(.6,9,3.8),30,0),(43.5,(1.0,-8,4.2),(.3,8,3.6),32,.05)])
     st['shake']=lambda t: .06*ease(t,42.35,42.5)*(1-ease(t,43.0,43.4))
     seat=sit((.66,1.16,1.20-LEG),0,head=(.05,0,.4),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
+    seatg=sit((-.66,1.16,1.20-LEG),0,head=(.05,0,-.4),aR=(-.22,.04,0),aL=(-.22,-.04,0),eR=(-1.15,0,0),eL=(-1.15,0,0))
     def upd(st,t):
         br=ease(t,42.38,42.75)
         keyloc(road,lambda q: Vector((0,-((q*17)%8),0)),t); hide_tree(road,c,t>=42.45)
-        animate(M,seat,t); animate(D,fd,t)
+        animate(M,seat,t); animate(G,seatg,t); animate(D,fd,t)
         keyloc(other,lambda q: Vector((-3.6,16+(q-37.4)*3,0)),t); keyloc(other2,lambda q: Vector((2.4,34+(q-37.4)*2,0)),t)
         for o_,ts,p,al in ((va,t8[:2],(.1,3.0,3.5),1),(vb,t8[2:6],(.2,-.1,4.35),1)):
             if o_: o_.show(t,[a-.08 for a in ts],40.35,p,rot=face(p),anim='assemble',out='burst',odur=.3)
